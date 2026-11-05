@@ -1531,6 +1531,34 @@
   .price-btn { display: block; text-align: center; text-decoration: none; }
   .price-note { text-align: center; color: var(--text-muted); font-size: 0.82rem; margin-top: 2rem; }
   @media (max-width: 900px) { .price-grid { grid-template-columns: 1fr; } .price-tabs { margin-top: 0; } }
+
+  /* LOCATION MAP */
+  .location { border-top: 1px solid var(--border); }
+  .location [hidden] { display: none !important; }
+  .bx-wrap { max-width: 1200px; margin: 0 auto; border: 1px solid var(--border); background: var(--navy-mid); }
+  .bx-locator { height: 600px; }
+  .bx-locator gmpx-store-locator {
+    width: 100%; height: 100%;
+    --gmpx-color-surface: #112240;
+    --gmpx-color-on-surface: #FAFAF7;
+    --gmpx-color-on-surface-variant: #8896A8;
+    --gmpx-color-primary: #C9A84C;
+    --gmpx-color-outline: rgba(201,168,76,0.25);
+    --gmpx-fixed-panel-width-row-layout: 26em;
+    --gmpx-fixed-panel-height-column-layout: 60%;
+    --gmpx-font-family-base: 'DM Sans', sans-serif;
+    --gmpx-font-family-headings: 'DM Sans', sans-serif;
+    --gmpx-font-size-base: 0.875rem;
+    --gmpx-hours-color-open: #4caf72;
+    --gmpx-hours-color-closed: #ff6b6b;
+    --gmpx-rating-color: #ffb300;
+    --gmpx-rating-color-empty: #3a4a66;
+  }
+  .bx-fallback iframe { display: block; width: 100%; height: 520px; border: 0; }
+  .bx-link { text-align: center; margin-top: 1.5rem; font-size: 0.85rem; }
+  .bx-link a { color: var(--gold); }
+  .pac-container { z-index: 2000; }
+  @media (max-width: 900px) { .bx-locator { height: 680px; } .bx-fallback iframe { height: 380px; } }
 </style>
 </head>
 <body>
@@ -2065,6 +2093,23 @@
   </div>
 </section>
 
+<!-- LOCATION MAP -->
+<section class="section location" id="location">
+  <div class="section-header reveal">
+    <div class="section-tag">Visit Us</div>
+    <h2 class="section-title">Find <em>Our</em> Office</h2>
+    <p class="section-subtitle">Brandnexx Innovation, Asron, Punjab 144533, India. Enter your address to see how far we are.</p>
+  </div>
+  <div class="bx-wrap">
+    <div class="bx-locator" id="bxLocator"></div>
+    <div class="bx-fallback" id="bxFallback" hidden>
+      <iframe title="Brandnexx Innovation location" id="bxFrame" loading="lazy" referrerpolicy="origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  </div>
+  <p class="bx-link"><a href="https://www.google.com/maps/place/?q=place_id:ChIJ0Qwsq7hz3qsRe38meLL84FI" target="_blank" rel="noopener">Open in Google Maps</a></p>
+  <noscript><p class="bx-link">Enable JavaScript to see the map.</p></noscript>
+</section>
+
 <!-- CERTIFICATIONS -->
 <section class="certifications reveal">
   <div class="cert-header">
@@ -2270,6 +2315,52 @@
       }
     });
   });
+</script>
+<script>
+/* ===== Location map (Google Locator Plus) =====
+   Put your Google Maps API key in CFG.key. Leave it as is to show a plain map without the locator.
+   Enable the APIs Google Quick Builder listed for this locator, and restrict the key to your domain. */
+(function () {
+  const CFG = {
+    key: 'YOUR_API_KEY_HERE',
+    library: 'https://ajax.googleapis.com/ajax/libs/@googlemaps/extended-component-library/0.6.15/index.min.js',
+    embed: 'https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d7000!2d76.50271677790984!3d30.98553649243237!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzDCsDU5JzA3LjkiTiA3NsKwMzAnMDkuOCJF!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin',
+    config: {
+      locations: [{ title: 'Brandnexx Innovation', address1: 'Asron', address2: 'Punjab 144533, India', coords: { lat: 30.98553649243237, lng: 76.50271677790984 }, placeId: 'ChIJ0Qwsq7hz3qsRe38meLL84FI' }],
+      mapOptions: { center: { lat: 30.98553649243237, lng: 76.50271677790984 }, fullscreenControl: true, mapTypeControl: false, streetViewControl: false, zoom: 14, zoomControl: true, maxZoom: 17, mapId: '' },
+      capabilities: { input: true, autocomplete: true, directions: false, distanceMatrix: true, details: false, actions: false }
+    }
+  };
+  const $ = id => document.getElementById(id);
+
+  function fallback() {
+    $('bxLocator').hidden = true; $('bxFallback').hidden = false;
+    const f = $('bxFrame');
+    if (!f.src) f.src = CFG.embed;
+  }
+  window.gm_authFailure = fallback;
+
+  function start() {
+    if (!CFG.key || CFG.key.indexOf('YOUR_') === 0) { fallback(); return; }
+    const host = $('bxLocator');
+    const loader = document.createElement('gmpx-api-loader');
+    loader.setAttribute('key', CFG.key);
+    loader.setAttribute('solution-channel', 'GMP_QB_locatorplus_v11_cABD');
+    const loc = document.createElement('gmpx-store-locator');
+    loc.setAttribute('map-id', 'DEMO_MAP_ID');
+    host.append(loader, loc);
+    const m = document.createElement('script');
+    m.type = 'module'; m.src = CFG.library; m.onerror = fallback;
+    document.head.appendChild(m);
+    customElements.whenDefined('gmpx-store-locator').then(() => loc.configureFromQuickBuilder(CFG.config)).catch(fallback);
+  }
+
+  // Load Google Maps only when the section is near the screen (saves page speed and API usage)
+  const sec = $('location');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { ob.disconnect(); start(); } }, { rootMargin: '400px' }).observe(sec);
+  } else start();
+})();
 </script>
 </body>
 </html>
